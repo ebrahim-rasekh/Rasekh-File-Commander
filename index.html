@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>Rasekh File Commander</title>
+<style>
+:root{
+  --bg:#f2f2f2; --fg:#222; --panel:#fff; --bar:#0078d4; --accent:#0078d4;
+  --select:#cfe7ff; --meta:#666; --ctx:#fff; --ctxBorder:#ccc; --selected-bg:#fffacd;
+  --progress-bg: #e6e6e6; --progress-fill: #0078d4; --text-secondary: #666;
+}
+body.dark{
+  --bg:#1e1e1e; --fg:#eee; --panel:#252526; --bar:#0a84ff; --accent:#0a84ff;
+  --select:#264f78; --meta:#aaa; --ctx:#2d2d30; --ctxBorder:#444; --selected-bg:#3d3d00;
+  --progress-bg: #2d2d30; --progress-fill: #0a84ff; --text-secondary: #aaa;
+}
+body{
+  margin:0;
+  font-family:Tahoma;
+  background:var(--bg);
+  color:var(--fg);
+  user-select:none;
+  overflow:hidden;
+}
+#topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:var(--bar);
+  color:#fff;
+  padding:8px 12px;
+}
+#controls{
+  display:flex;
+  gap:6px;
+  align-items:center;
+}
+#container{
+  display:flex;
+  height:calc(100vh - 90px);
+  padding:4px;
+  gap:4px;
+}
+.pane{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  background:var(--panel);
+  border:1px solid #ccc;
+  overflow:hidden;
+  border-radius:4px;
+}
+.pane.focused{
+  border-color:var(--accent);
+  box-shadow:0 0 4px var(--accent);
+}
+.pane-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:6px;
+  background:var(--bg);
+  border-bottom:1px solid #ddd;
+}
+.paneTitle{
+  font-weight:bold;
+  font-size:14px;
+}
+.currentPath{
+  font-size:12px;
+  color:var(--accent);
+  direction:ltr;
+  text-align:left;
+  padding:2px 6px;
+  background:var(--bg);
+  border-radius:4px;
+  max-width:70ch;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.drives-bar{
+  display:flex;
+  gap:4px;
+  padding:4px 8px;
+  background:var(--bg);
+  border-bottom:1px solid #ddd;
+  flex-wrap:wrap;
+}
+.drive-item{
+  padding:2px 8px;
+  background:var(--panel);
+  border:1px solid #ccc;
+  border-radius:3px;
+  cursor:pointer;
+  font-size:11px;
+}
+.drive-item:hover{
+  background:var(--accent);
+  color:#fff;
+}
+.drive-item.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+.tree{
+  flex:1;
+  overflow:auto;
+  padding:6px;
+}
+.tree ul{
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.tree li{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 6px;
+  border-radius:4px;
+  cursor:pointer;
+  margin:1px 0;
+}
+.tree li:hover{
+  background:var(--bg);
+}
+.tree .selected{
+  background:var(--selected-bg)!important;
+  border:1px solid #ffd700;
+}
+.tree .caret{
+  cursor:pointer;
+  width:16px;
+  text-align:center;
+}
+.tree .caret::before{
+  content:"▶";
+  font-size:10px;
+  transition:transform 0.2s;
+}
+.tree .caret-down::before{
+  transform:rotate(90deg);
+}
+.tree .nested{
+  display:none;
+  margin-right:16px;
+  border-right:1px dashed #ccc;
+}
+.tree .nested.active{
+  display:block;
+}
+.meta{
+  font-size:11px;
+  color:var(--meta);
+  margin-right:auto;
+}
+input[type="search"]{
+  width:120px;
+  padding:4px;
+  border-radius:4px;
+  border:1px solid #ccc;
+  background:var(--panel);
+  color:var(--fg);
+}
+#status{
+  padding:4px 12px;
+  background:var(--panel);
+  border-top:1px solid #ddd;
+  font-size:12px;
+  height:20px;
+}
+
+/* منوی راست کلیک */
+#ctxMenu{
+  position:fixed;
+  background:var(--ctx);
+  border:1px solid var(--ctxBorder);
+  border-radius:4px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);
+  display:none;
+  z-index:1000;
+  min-width:120px;
+}
+#ctxMenu div{
+  padding:6px 12px;
+  cursor:pointer;
+  font-size:13px;
+}
+#ctxMenu div:hover{
+  background:var(--accent);
+  color:#fff;
+}
+
+/* نوار پیشرفت واقعی */
+.progress-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+}
+
+.progress-dialog {
+    width: 500px;
+    background: var(--panel);
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+
+.progress-header {
+    padding: 16px 20px;
+    background: var(--bar);
+    color: white;
+    font-weight: 600;
+}
+
+.progress-content {
+    padding: 20px;
+}
+
+.progress-percent {
+    font-size: 28px;
+    font-weight: 300;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.progress-text {
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--text-secondary);
+}
+
+.progress-bar-container {
+    height: 6px;
+    background: var(--progress-bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.progress-bar {
+    height: 100%;
+    background: var(--progress-fill);
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+.file-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.detail-label {
+    color: var(--text-secondary);
+}
+
+.progress-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cancel-btn {
+    background: #d13438;
+    color: white;
+    border-color: #d13438;
+}
+
+.cancel-btn:hover {
+    background: #b02a30;
+}
+
+/* دیالوگ rename گروهی */
+#bulkDlg{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:var(--panel);
+  border:1px solid #ccc;
+  border-radius:6px;
+  padding:16px;
+  display:none;
+  z-index:2000;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);
+  min-width:300px;
+}
+#bulkDlg input{
+  width:100%;
+  padding:6px;
+  margin:8px 0;
+  border:1px solid #ccc;
+  border-radius:4px;
+}
+#bulkDlg button{
+  margin-left:6px;
+  padding:6px 12px;
+}
+
+/* دیالوگ تأیید حذف */
+#confirmDlg{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:var(--panel);
+  border:1px solid #ccc;
+  border-radius:6px;
+  padding:16px;
+  display:none;
+  z-index:2000;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);
+  min-width:300px;
+  text-align:center;
+}
+#confirmDlg button{
+  margin:0 4px;
+  padding:6px 12px;
+}
+
+/* استایل کلی دکمه‌ها */
+button{
+  padding:6px 12px;
+  border-radius:4px;
+  border:1px solid #ccc;
+  background:var(--panel);
+  color:var(--fg);
+  cursor:pointer;
+  font-size:12px;
+}
+button:hover{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+select{
+  padding:4px;
+  border-radius:4px;
+  border:1px solid #ccc;
+  background:var(--panel);
+  color:var(--fg);
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div id="appTitle"><strong>Rasekh File Commander</strong></div>
+  <div id="controls">
+    <button id="copyBtn" title="F5">کپی F5</button>
+    <button id="moveBtn" title="F6">انتقال F6</button>
+    <button id="deleteBtn" title="Del">حذف Del</button>
+    <button id="zipBtn">ZIP</button>
+    <button id="bulkRenameBtn">Rename گروهی</button>
+    <button id="themeToggle">🌓 تم</button>
+    <select id="extSelect">
+      <option value="">فیلتر پسوند</option>
+      <option value="txt">txt</option>
+      <option value="pdf">pdf</option>
+      <option value="jpg">jpg</option>
+      <option value="png">png</option>
+      <option value="docx">docx</option>
+      <option value="xlsx">xlsx</option>
+      <option value="wav">wav</option>
+      <option value="mp3">mp3</option>
+    </select>
+    <button id="selectByExtBtn">فیلتر گروهی</button>
+  </div>
+</div>
+
+<div id="container">
+  <div class="pane focused" id="rightPane" data-side="right">
+    <div class="pane-header">
+      <button class="backBtn" data-side="right">⬅ بازگشت</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="paneTitle">منبع</div>
+        <input type="search" class="liveSearch" placeholder="جستجو زنده..." data-side="right">
+        <div class="currentPath" id="rightCurrentPath"></div>
+      </div>
+    </div>
+    <div class="drives-bar" id="rightDrivesBar"></div>
+    <div class="tree" id="rightTree"></div>
+  </div>
+
+  <div class="pane" id="leftPane" data-side="left">
+    <div class="pane-header">
+      <button class="backBtn" data-side="left">⬅ بازگشت</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="paneTitle">مقصد</div>
+        <input type="search" class="liveSearch" placeholder="جستجو زنده..." data-side="left">
+        <div class="currentPath" id="leftCurrentPath"></div>
+      </div>
+    </div>
+    <div class="drives-bar" id="leftDrivesBar"></div>
+    <div class="tree" id="leftTree"></div>
+  </div>
+</div>
+
+<div id="status">آماده</div>
+
+<!-- نوار پیشرفت واقعی -->
+<div class="progress-overlay" id="progressOverlay">
+    <div class="progress-dialog">
+        <div class="progress-header" id="progressHeader">
+            عملیات در حال انجام...
+        </div>
+        <div class="progress-content">
+            <div class="progress-percent" id="progressPercent">۰٪ کامل</div>
+            <div class="progress-text" id="progressText">آماده‌سازی عملیات...</div>
+            
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div class="file-details">
+                <div class="detail-row">
+                    <span class="detail-label">فایل جاری:</span>
+                    <span id="currentFileName">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">زمان باقیمانده:</span>
+                    <span id="timeRemaining">محاسبه...</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">موارد باقیمانده:</span>
+                    <span id="itemsRemaining">۰ (۰ بایت)</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">سرعت:</span>
+                    <span id="transferSpeed">-</span>
+                </div>
+            </div>
+            
+            <div class="progress-actions">
+                <button class="cancel-btn" id="progressCancel">لغو عملیات</button>
+                <button id="toggleDetails">پنهان کردن جزئیات</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- منوی راست کلیک -->
+<div id="ctxMenu">
+  <div data-cmd="copy">کپی</div>
+  <div data-cmd="cut">بریدن</div>
+  <div data-cmd="paste">چسباندن</div>
+  <div data-cmd="delete">حذف</div>
+  <div data-cmd="rename">تغییر نام</div>
+  <div data-cmd="properties">مشخصات</div>
+</div>
+
+<!-- دیالوگ rename گروهی -->
+<div id="bulkDlg">
+  <label><strong>تغییر نام گروهی</strong></label><br>
+  <label>الگو: از <b>#</b> برای شماره استفاده کنید</label><br>
+  <input id="bulkPattern" placeholder="نام_#"><br>
+  <div style="text-align:left;margin-top:8px">
+    <button id="bulkOk">تأیید</button>
+    <button id="bulkCancel">انصراف</button>
+  </div>
+</div>
+
+<!-- دیالوگ تأیید حذف -->
+<div id="confirmDlg">
+  <div id="confirmMessage" style="margin-bottom:16px"></div>
+  <button id="confirmYes">بله، حذف شود</button>
+  <button id="confirmNo">خیر، انصراف</button>
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+out/
+
+# Executables
+*.exe
+*.msi
+*.dmg
+*.AppImage
+
+# Logs
+*.log
+debug.log
+log.txt
+
+# Environment
+.env
+.env.local
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Temporary files
+npm
+*.tmp

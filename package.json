@@ -1,0 +1,61 @@
+{
+  "name": "rasekh-file-commander",
+  "version": "2.0.0",
+  "description": "A dual-pane file manager with Persian interface built with Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "dist": "electron-builder --win"
+  },
+  "keywords": [
+    "file-manager",
+    "persian",
+    "electron",
+    "farsi",
+    "dual-pane"
+  ],
+  "author": "abrahymraskh21@gmail.com > ebrahim_rasekh>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ebrahim-rasekh/Rasekh-File-Commander.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ebrahim-rasekh/Rasekh-File-Commander/issues"
+  },
+  "homepage": "https://github.com/ebrahim-rasekh/Rasekh-File-Commander#readme",
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "archiver": "^5.3.2"
+  },
+  "build": {
+    "appId": "com.rasekh.filecommander",
+    "productName": "Rasekh File Commander",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "renderer.js",
+      "index.html",
+      "style.css",
+      "run_nc.bat",
+      "app_icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "app_icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
